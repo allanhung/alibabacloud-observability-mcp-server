@@ -4,6 +4,7 @@ from typing import AsyncIterator, Optional
 
 from alibabacloud_credentials.client import Client as CredClient
 from mcp.server import FastMCP
+from mcp_server_aliyun_observability.logger import log_debug
 from mcp_server_aliyun_observability.toolkits.iaas.toolkit import register_iaas_tools
 from mcp_server_aliyun_observability.toolkits.paas.toolkit import register_paas_tools
 from mcp_server_aliyun_observability.toolkits.shared.toolkit import (
@@ -36,6 +37,19 @@ def init_server(
     host: str = "0.0.0.0",
 ):
     """initialize the global mcp server instance"""
+    # 设置我们自己的 logger 级别
+    from mcp_server_aliyun_observability.logger import logger
+    import logging
+
+    level_map = {
+        "DEBUG": logging.DEBUG,
+        "INFO": logging.INFO,
+        "WARNING": logging.WARNING,
+        "ERROR": logging.ERROR,
+        "CRITICAL": logging.CRITICAL,
+    }
+    logger.setLevel(level_map.get(log_level.upper(), logging.INFO))
+
     mcp_server = FastMCP(
         name="mcp_aliyun_observability_server",
         lifespan=create_lifespan(credential),
@@ -58,9 +72,8 @@ def init_server(
 
     # 注册共享工具 (所有层级都需要)
     register_shared_tools(mcp_server)
-    print("已注册共享工具: list_workspace, list_domains")
-
-    print(f"已注册工具包范围 [{scope}]: {', '.join(registered_scopes)}")
+    log_debug("已注册共享工具: list_workspace, list_domains")
+    log_debug(f"已注册工具包范围 [{scope}]: {', '.join(registered_scopes)}")
 
     return mcp_server
 

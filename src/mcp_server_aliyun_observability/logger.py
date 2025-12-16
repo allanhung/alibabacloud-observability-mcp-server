@@ -89,44 +89,57 @@ def build_logger(logger_name: str, source_type: Optional[str] = None) -> Any:
     # Reset logger class to default to avoid affecting other loggers
     logging.setLoggerClass(logging.Logger)
 
-    # 创建自定义控制台，设置合适的宽度
-    try:
-        import shutil
-
-        terminal_width = shutil.get_terminal_size().columns
-        # 确保最小宽度，避免过窄
-        console_width = max(terminal_width, 120)
-    except Exception:
-        console_width = 120  # 默认宽度
-
-    console = Console(
-        width=console_width,
-        force_terminal=True,
-        no_color=False,
-        legacy_windows=False,
+    # 检测是否应该禁用控制台日志
+    # 在容器环境或非 TTY 环境下禁用，避免干扰 MCP 协议
+    import sys
+    disable_console = (
+        # 检测是否在容器中运行
+        os.path.exists('/.dockerenv') or
+        os.path.exists('/run/.containerenv') or
+        # 检测是否为非 TTY 环境（如管道、重定向）
+        not sys.stderr.isatty()
     )
 
-    # https://rich.readthedocs.io/en/latest/reference/logging.html#rich.logging.RichHandler
-    # https://rich.readthedocs.io/en/latest/logging.html#handle-exceptions
-    rich_handler = ColoredRichHandler(
-        show_time=True,
-        rich_tracebacks=True,
-        show_path=True if getenv("MCP_DEBUG") == "true" else False,
-        tracebacks_show_locals=False,
-        source_type=source_type or "server",
-        console=console,  # 使用自定义控制台
-        omit_repeated_times=False,
-        keywords=[],  # 关键字高亮列表
-        markup=False,  # 禁用标记，避免格式冲突
-    )
-    rich_handler.setFormatter(
-        logging.Formatter(
-            fmt="%(message)s",
-            datefmt="[%X]",
+    if not disable_console:
+        # 创建自定义控制台，设置合适的宽度
+        try:
+            import shutil
+
+            terminal_width = shutil.get_terminal_size().columns
+            # 确保最小宽度，避免过窄
+            console_width = max(terminal_width, 120)
+        except Exception:
+            console_width = 120  # 默认宽度
+
+        # 让 Rich 自动检测 TTY，在非 TTY 环境下不输出 ANSI 颜色代码
+        console = Console(
+            width=console_width,
+            force_terminal=False,  # 不强制终端模式，让 Rich 自动检测
+            no_color=False,
+            legacy_windows=False,
         )
-    )
 
-    _logger.addHandler(rich_handler)
+        # https://rich.readthedocs.io/en/latest/reference/logging.html#rich.logging.RichHandler
+        # https://rich.readthedocs.io/en/latest/logging.html#handle-exceptions
+        rich_handler = ColoredRichHandler(
+            show_time=True,
+            rich_tracebacks=True,
+            show_path=True if getenv("MCP_DEBUG") == "true" else False,
+            tracebacks_show_locals=False,
+            source_type=source_type or "server",
+            console=console,  # 使用自定义控制台
+            omit_repeated_times=False,
+            keywords=[],  # 关键字高亮列表
+            markup=False,  # 禁用标记，避免格式冲突
+        )
+        rich_handler.setFormatter(
+            logging.Formatter(
+                fmt="%(message)s",
+                datefmt="[%X]",
+            )
+        )
+
+        _logger.addHandler(rich_handler)
 
     # 添加文件处理器
     setup_file_handler(_logger)

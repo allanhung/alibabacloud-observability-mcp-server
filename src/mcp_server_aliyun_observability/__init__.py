@@ -97,5 +97,5 @@ def main(
     # 设置环境变量，传递给服务器
     if scope and scope != "all":
         os.environ['MCP_TOOLKIT_SCOPE'] = scope
-    
+
     server(credential, transport, log_level, transport_port, host)

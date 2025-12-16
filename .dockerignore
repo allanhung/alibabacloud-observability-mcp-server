@@ -1,0 +1,66 @@
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Python
+__pycache__
+*.py[cod]
+*$py.class
+*.so
+*.dylib
+*.dll
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+
+# Virtual environments
+venv/
+env/
+ENV/
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# Documentation
+docs/
+*.md
+!README.md
+
+# Deployment
+deploy/
+
+# Samples and tests
+sample/
+tests/
+
+# Images
+images/
+*.png
+*.jpg
+*.jpeg
+*.gif
+
+# Lock files
+poetry.lock
+uv.lock
+requirements-dev.txt
+
+# Other
+.env
+.DS_Store
+Dockerfile
+.dockerignore
